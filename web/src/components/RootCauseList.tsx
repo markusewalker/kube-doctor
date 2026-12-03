@@ -1,5 +1,6 @@
 import type { Finding, RootCause } from '@/api/types'
 import { formatRef } from '@/lib/format'
+import { jumpTo } from '@/lib/jump'
 
 import { CommandBlock } from './CommandBlock'
 import { Badge } from './ui/badge'
@@ -42,7 +43,10 @@ export function RootCauseList({ causes, findings }: { causes: RootCause[]; findi
               <ul className="mt-1 space-y-0.5 text-sm">
                 {cause.findingIds.map((id) => (
                   <li key={id}>
-                    <a href={`#finding-${position.get(id) ?? ''}`} className="text-accent underline underline-offset-2">
+                    <a
+                      href={`#finding-${position.get(id) ?? ''}`}
+                      onClick={(e) => jumpTo(e, `finding-${position.get(id) ?? ''}`)}
+                      className="text-accent underline underline-offset-2">
                       {byId.get(id)?.title ?? id}
                     </a>
                     <span className="text-secondary">{byId.get(id) && ` (${formatRef(byId.get(id)!.resource)})`}</span>
@@ -64,8 +68,10 @@ export function RootCauseList({ causes, findings }: { causes: RootCause[]; findi
               )}
 
               {cause.remediations.length > 0 && (
-                <div className="mt-4">
-                  <h4 className="text-sm font-semibold text-primary">Recommended steps</h4>
+                <details className="mt-3 text-sm">
+                  <summary className="cursor-pointer font-semibold text-primary">
+                    Recommended steps ({cause.remediations.length})
+                  </summary>
                   <ol className="mt-2 space-y-3">
                     {cause.remediations.map((step, stepIndex) => (
                       <li key={`${step.title}-${stepIndex}`} className="text-sm">
@@ -83,7 +89,7 @@ export function RootCauseList({ causes, findings }: { causes: RootCause[]; findi
                       </li>
                     ))}
                   </ol>
-                </div>
+                </details>
               )}
             </Card>
           </li>

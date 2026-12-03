@@ -1,5 +1,6 @@
 import type { Finding, RootCause } from '@/api/types'
 import { formatRef } from '@/lib/format'
+import { jumpTo } from '@/lib/jump'
 
 import { SeverityIndicator } from './SeverityIndicator'
 import { Card } from './ui/card'
@@ -46,7 +47,7 @@ export function FindingList({ findings, causes }: { findings: Finding[]; causes:
                   {explainedBy.map((n, i) => (
                     <span key={n}>
                       {i > 0 && ', '}
-                      <a href={`#cause-${n}`} className="text-accent underline underline-offset-2">
+                      <a href={`#cause-${n}`} onClick={(e) => jumpTo(e, `cause-${n}`)} className="text-accent underline underline-offset-2">
                         cause {n}
                       </a>
                     </span>

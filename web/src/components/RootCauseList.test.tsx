@@ -65,7 +65,9 @@ describe('RootCauseList', () => {
   it('lists the recommended steps in order, each with its description', () => {
     render(<RootCauseList causes={rootCauses} findings={findings} />)
 
-    const steps = within(cause(1)).getByRole('heading', { name: 'Recommended steps' }).parentElement!
+    const summary = within(cause(1)).getByText('Recommended steps (2)')
+    const steps = summary.closest('details')!
+    expect(steps).not.toHaveAttribute('open')
     expect(steps).toHaveTextContent('1. Check the image reference')
     expect(steps).toHaveTextContent('2. Verify registry access')
     expect(within(steps).getByText('Confirm the image name, tag and registry are spelled correctly.')).toBeInTheDocument()
