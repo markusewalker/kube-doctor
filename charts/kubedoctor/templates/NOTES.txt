@@ -1,0 +1,5 @@
+KubeDoctor has no login of its own, so it is not exposed outside the cluster. To open it:
+
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "kubedoctor.fullname" . }} 8080:{{ .Values.service.port }}
+
+Then browse to http://127.0.0.1:8080

@@ -1,0 +1,68 @@
+---
+name: Release candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version the candidate is for, without v or -rc (for example 0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Tag the next release candidate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.next.outputs.tag }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Work out the next candidate number
+        id: next
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Version must look like 1.2.3, got '$VERSION'."
+            exit 1
+          fi
+
+          if git rev-parse -q --verify "refs/tags/v${VERSION}" >/dev/null; then
+            echo "v${VERSION} is already released."
+            exit 1
+          fi
+
+          last="$(git tag --list "v${VERSION}-rc*" | sed -E "s/^v${VERSION}-rc//" | sort -n | tail -1)"
+          tag="v${VERSION}-rc$(( ${last:-0} + 1 ))"
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Tagging ${GITHUB_SHA::7} on ${GITHUB_REF_NAME} as $tag"
+
+      - name: Create and push the tag
+        env:
+          TAG: ${{ steps.next.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release candidate $TAG" "$GITHUB_SHA"
+          git push origin "$TAG"
+
+  release:
+    name: Publish the candidate
+    needs: tag
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+    secrets: inherit

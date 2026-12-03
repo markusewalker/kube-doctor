@@ -1,13 +1,15 @@
 package cli
 
 import (
+	"github.com/markusewalker/kubedoctor/internal/version"
 	"github.com/spf13/cobra"
 )
 
 var kubeconfig, kubeContext string
 
 var rootCmd = &cobra.Command{
-	Use: "kubedoctor",
+	Use:     "kubedoctor",
+	Version: version.String(),
 	Long: `KubeDoctor - Diagnose, Explain, Fix.
 
 Investigate cluster health, uncover root causes,

@@ -15,7 +15,7 @@ The goal is to simplify Kubernetes troubleshooting by bringing cluster diagnosti
 - [See It in Action](#demo)
 - [Core Capabilities](#core-capabilities)
 - [Architecture](#architecture)
-- [Project Structure](#project-structure)
+- [Installation](#installation)
 - [Getting Started](#getting-started)
 - [Security Considerations](#security-considerations)
 - [License](#license)
@@ -73,6 +73,58 @@ KubeDoctor follows a modular architecture designed to separate Kubernetes connec
 <p align="center">
   <img src="docs/architecture.svg" alt="KubeDoctor architecture: Web UI calls an HTTP API and the CLI calls the service layer, which drives collectors, diagnostic rules, root cause analysis, remediation and topology against connected clusters, with saved reports in an embedded store." width="900">
 </p>
+
+---
+
+## Installation
+
+Each release is published at https://github.com/markusewalker/kube-doctor/releases and the changes for each release are listed in the [CHANGELOG](CHANGELOG.md).
+
+### Release binary
+
+Download the archive for your respective OS and architecture from the releases page. To validate, please check it against `checksums.txt` and put `kubedoctor` on your `PATH`:
+
+```bash
+VERSION=0.1.0
+curl -LO https://github.com/markusewalker/kube-doctor/releases/download/v${VERSION}/kubedoctor_${VERSION}_linux_amd64.tar.gz
+curl -LO https://github.com/markusewalker/kube-doctor/releases/download/v${VERSION}/checksums.txt
+sha256sum --check --ignore-missing checksums.txt   # on macOS: shasum -a 256 --check --ignore-missing checksums.txt
+tar -xzf kubedoctor_${VERSION}_linux_amd64.tar.gz
+./kubedoctor --version
+./kubedoctor serve
+```
+
+The web UI is built into the binary and it uses your kubeconfig.
+
+### Docker
+
+```bash
+docker run --rm -p 127.0.0.1:8080:8080 -v "$HOME/.kube/config:/home/nonroot/.kube/config:ro" -v kubedoctor-data:/data mewalker25/kubedoctor:0.1.0
+```
+
+Then browse to http://127.0.0.1:8080. The `kubedoctor-data` volume keeps your saved reports. The image runs as a non-root user and listens on all interfaces inside the container, so publish the port on `127.0.0.1` as above. KubeDoctor has no login of its own.
+
+If your kubeconfig points at a cluster on `localhost` (such as kind), the container cannot reach it. Use the binary instead, or a kubeconfig whose server address is reachable from the container.
+
+### Helm
+
+The chart runs KubeDoctor inside the cluster with a read-only ClusterRole:
+
+```bash
+helm install kubedoctor oci://registry-1.docker.io/mewalker25/kubedoctor-chart --version 0.1.0 --namespace kubedoctor --create-namespace
+kubectl port-forward -n kubedoctor svc/kubedoctor 8080:8080
+```
+
+Then browse to http://127.0.0.1:8080. The service is not exposed outside the cluster because KubeDoctor has no authentication; use `port-forward`, or put your own authentication in front of an Ingress.
+
+Useful values (see [values.yaml](charts/kubedoctor/values.yaml) for all of them):
+
+| Value | Default | Purpose |
+|-------|---------|---------|
+| `persistence.enabled` | `false` | Keep saved reports across pod restarts |
+| `image.digest` | `""` | Pin the image by digest |
+| `networkPolicy.ingressFrom` | pods in the namespace | Who may connect (needs a CNI that enforces NetworkPolicy) |
+| `rbac.create` | `true` | Create the read-only ClusterRole and binding |
 
 ---
 
