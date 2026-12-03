@@ -1,0 +1,12 @@
+---
+apiVersion: v2
+name: kubedoctor-chart
+description: Diagnose, explain and fix Kubernetes issues. Included with a read-only web UI.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/markusewalker/kube-doctor
+sources:
+  - https://github.com/markusewalker/kube-doctor
+maintainers:
+  - name: markusewalker

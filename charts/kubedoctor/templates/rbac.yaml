@@ -1,0 +1,31 @@
+---
+{{- if .Values.rbac.create }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "kubedoctor.fullname" . }}
+  labels:
+    {{- include "kubedoctor.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [events, namespaces, nodes, pods]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "kubedoctor.fullname" . }}
+  labels:
+    {{- include "kubedoctor.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "kubedoctor.fullname" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "kubedoctor.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
