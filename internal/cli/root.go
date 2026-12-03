@@ -1,15 +1,15 @@
 package cli
 
 import (
-	"github.com/markusewalker/kubedoctor/internal/version"
 	"github.com/spf13/cobra"
 )
 
+var Version = "dev"
 var kubeconfig, kubeContext string
 
 var rootCmd = &cobra.Command{
 	Use:     "kubedoctor",
-	Version: version.String(),
+	Version: Version,
 	Long: `KubeDoctor - Diagnose, Explain, Fix.
 
 Investigate cluster health, uncover root causes,
@@ -39,6 +39,7 @@ func init() {
 	rootCmd.AddCommand(healthCmd)
 	rootCmd.AddCommand(diagnoseCmd)
 	rootCmd.AddCommand(serveCmd)
+	rootCmd.SetVersionTemplate(versionTemplate)
 
 	rootCmd.SilenceUsage = true
 	rootCmd.SilenceErrors = true
