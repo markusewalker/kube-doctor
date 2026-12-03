@@ -1,5 +1,47 @@
-KubeDoctor has no login of its own, so it is not exposed outside the cluster. To open it:
+KubeDoctor {{ .Chart.AppVersion }} is installed in namespace "{{ .Release.Namespace }}" as release "{{ .Release.Name }}"!
 
-  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "kubedoctor.fullname" . }} 8080:{{ .Values.service.port }}
+KubeDoctor has no login of its own, so it is not exposed outside the cluster.
 
-Then browse to http://127.0.0.1:8080
+1. Wait for the pod to be ready:
+
+  kubectl rollout status -n {{ .Release.Namespace }} deploy/{{ include "kubedoctor.fullname" . }}
+
+2. Open the UI:
+
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "kubedoctor.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+
+  Then browse to http://127.0.0.1:{{ .Values.service.port }}
+
+3. Or run the CLI inside the running pod:
+
+  # Cluster info and overall health
+  kubectl exec -n {{ .Release.Namespace }} deploy/{{ include "kubedoctor.fullname" . }} -- kubedoctor cluster info
+  kubectl exec -n {{ .Release.Namespace }} deploy/{{ include "kubedoctor.fullname" . }} -- kubedoctor health
+
+  # Diagnose the whole cluster, or one namespace
+  kubectl exec -n {{ .Release.Namespace }} deploy/{{ include "kubedoctor.fullname" . }} -- kubedoctor diagnose
+  kubectl exec -n {{ .Release.Namespace }} deploy/{{ include "kubedoctor.fullname" . }} -- kubedoctor diagnose -n <namespace>
+
+  Run "kubedoctor <command> --help" the same way to see every flag.
+
+KubeDoctor reads the cluster through a read-only ClusterRole{{ if not .Values.rbac.create }} (rbac.create=false: you must supply your own permissions){{ end }}; it never changes your workloads.
+
+{{- if not .Values.persistence.enabled }}
+
+Saved reports are lost when the pod restarts. To keep them:
+
+  helm upgrade {{ .Release.Name }} <chart> -n {{ .Release.Namespace }} --reuse-values --set persistence.enabled=true
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+
+A NetworkPolicy limits who can connect (see networkPolicy.ingressFrom). It needs a CNI that enforces NetworkPolicy.
+{{- end }}
+
+Troubleshooting:
+
+  kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+  kubectl logs -n {{ .Release.Namespace }} deploy/{{ include "kubedoctor.fullname" . }}
+
+Uninstall:
+
+  helm uninstall {{ .Release.Name }} -n {{ .Release.Namespace }}
