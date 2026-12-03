@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" width="960" height="700" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+  <title id="t">KubeDoctor architecture</title>
+  <desc id="d">The Web UI calls an HTTP API that only reads clusters, and the CLI calls the service layer directly. The service layer drives collectors, diagnostic rules, root cause analysis, remediation and topology, which read connected clusters through client-go. An embedded report store keeps saved reports.</desc>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#326CE5"/><stop offset="1" stop-color="#14B8A6"/></linearGradient>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#64748B"/></marker>
+    <style>
+      .band{fill:#F8FAFC;stroke:#CBD5E1}
+      .lbl{font-size:11px;font-weight:700;letter-spacing:.08em;fill:#64748B}
+      .box{fill:#fff;stroke:#326CE5;stroke-width:1.5}
+      .t{font-size:14px;font-weight:600;fill:#0F172A}
+      .s{font-size:11.5px;fill:#475569}
+      .arrow{stroke:#64748B;stroke-width:1.6;fill:none;marker-end:url(#a)}
+    </style>
+  </defs>
+
+  <rect width="960" height="700" rx="14" fill="#fff" stroke="#E2E8F0"/>
+  <rect x="0" y="0" width="960" height="6" rx="3" fill="url(#g)"/>
+  <text x="480" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">KubeDoctor Architecture</text>
+
+  <!-- Interfaces -->
+  <rect class="band" x="30" y="58" width="900" height="92" rx="10"/>
+  <text class="lbl" x="46" y="78">INTERFACES</text>
+  <rect class="box" x="150" y="88" width="300" height="50" rx="8"/>
+  <text class="t" x="300" y="109" text-anchor="middle">Web UI</text>
+  <text class="s" x="300" y="127" text-anchor="middle">React · embedded in the binary</text>
+  <rect class="box" x="510" y="88" width="300" height="50" rx="8"/>
+  <text class="t" x="660" y="109" text-anchor="middle">CLI</text>
+  <text class="s" x="660" y="127" text-anchor="middle">diagnose · cluster · serve</text>
+
+  <path class="arrow" d="M300 138 V176"/>
+
+  <!-- API -->
+  <rect class="band" x="30" y="172" width="900" height="64" rx="10"/>
+  <text class="lbl" x="46" y="192">API LAYER</text>
+  <rect class="box" x="150" y="182" width="400" height="44" rx="8"/>
+  <text class="t" x="350" y="201" text-anchor="middle">HTTP API  /api/v1</text>
+  <text class="s" x="350" y="217" text-anchor="middle">read-only toward clusters · loopback by default · strict CSP</text>
+  <path class="arrow" d="M350 236 V262"/>
+
+  <!-- Service -->
+  <rect class="band" x="30" y="258" width="900" height="62" rx="10"/>
+  <text class="lbl" x="46" y="278">SERVICE</text>
+  <rect class="box" x="150" y="268" width="400" height="44" rx="8"/>
+  <text class="t" x="350" y="287" text-anchor="middle">Cluster &amp; Diagnostic Service</text>
+  <text class="s" x="350" y="303" text-anchor="middle">context selection · orchestration · reports</text>
+  <path class="arrow" d="M350 312 V348"/>
+
+  <!-- Engine -->
+  <rect class="band" x="30" y="344" width="900" height="186" rx="10"/>
+  <text class="lbl" x="46" y="364">DIAGNOSTIC ENGINE</text>
+  <rect class="box" x="50" y="378" width="160" height="56" rx="8"/>
+  <text class="t" x="130" y="402" text-anchor="middle">Collectors</text>
+  <text class="s" x="130" y="420" text-anchor="middle">nodes · pods · events</text>
+  <rect class="box" x="230" y="378" width="160" height="56" rx="8"/>
+  <text class="t" x="310" y="402" text-anchor="middle">Diagnostic Rules</text>
+  <text class="s" x="310" y="420" text-anchor="middle">evidence-driven findings</text>
+  <rect class="box" x="410" y="378" width="160" height="56" rx="8"/>
+  <text class="t" x="490" y="402" text-anchor="middle">Root Cause Analysis</text>
+  <text class="s" x="490" y="420" text-anchor="middle">confidence + reason</text>
+  <rect class="box" x="590" y="378" width="160" height="56" rx="8"/>
+  <text class="t" x="670" y="402" text-anchor="middle">Remediation</text>
+  <text class="s" x="670" y="420" text-anchor="middle">builtin, structured commands</text>
+  <rect class="box" x="770" y="378" width="140" height="56" rx="8"/>
+  <text class="t" x="840" y="402" text-anchor="middle">Topology</text>
+  <text class="s" x="840" y="420" text-anchor="middle">relationship graph</text>
+  <path class="arrow" d="M210 406 H230"/><path class="arrow" d="M390 406 H410"/><path class="arrow" d="M570 406 H590"/>
+
+  <text class="lbl" x="330" y="462">STORAGE</text>
+  <rect class="box" x="330" y="472" width="300" height="46" rx="8"/>
+  <text class="t" x="480" y="492" text-anchor="middle">Report Store</text>
+  <text class="s" x="480" y="508" text-anchor="middle">embedded SQLite · saved reports and notes</text>
+
+  <path class="arrow" d="M760 530 V560"/>
+  <text class="s" x="772" y="550">read-only</text>
+
+  <!-- Clusters -->
+  <rect class="band" x="30" y="556" width="900" height="124" rx="10"/>
+  <text class="lbl" x="46" y="576">CONNECTED CLUSTERS</text>
+  <rect class="box" x="50" y="590" width="860" height="34" rx="8"/>
+  <text class="t" x="480" y="612" text-anchor="middle">client-go  ·  kubeconfig contexts  ·  Kubernetes API</text>
+  <g class="s" text-anchor="middle">
+    <rect class="box" x="50" y="636" width="200" height="30" rx="15"/><text x="150" y="655">Kubernetes</text>
+    <rect class="box" x="270" y="636" width="200" height="30" rx="15"/><text x="370" y="655">K3s</text>
+    <rect class="box" x="490" y="636" width="200" height="30" rx="15"/><text x="590" y="655">RKE2</text>
+    <rect class="box" x="710" y="636" width="200" height="30" rx="15"/><text x="810" y="655">MicroK8s</text>
+  </g>
+  <!-- CLI calls the service layer directly, drawn last so it sits above the bands -->
+  <path class="arrow" d="M660 138 V290 H550"/>
+</svg>

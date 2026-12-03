@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" width="640" height="200" role="img" aria-labelledby="t d">
+  <title id="t">KubeDoctor</title>
+  <desc id="d">A stethoscope whose chest piece is a Kubernetes helm wheel, with one highlighted node marking the root cause, beside the KubeDoctor wordmark.</desc>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#326CE5"/>
+      <stop offset="1" stop-color="#14B8A6"/>
+    </linearGradient>
+    <linearGradient id="w" gradientUnits="userSpaceOnUse" x1="193" y1="0" x2="600" y2="0">
+      <stop offset="0" stop-color="#326CE5"/>
+      <stop offset="1" stop-color="#14B8A6"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(20,8)">
+    <!-- Stethoscope tubing -->
+    <g fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round">
+      <path d="M60 30 V68 C60 104 100 92 100 116"/>
+      <path d="M140 30 V68 C140 104 100 92 100 116"/>
+    </g>
+    <!-- Earpieces -->
+    <circle cx="60" cy="22" r="9" fill="#1E293B"/>
+    <circle cx="140" cy="22" r="9" fill="#1E293B"/>
+
+    <!-- Chest piece: Kubernetes helm wheel -->
+    <polygon points="100,114 128.1,127.6 135.1,158 115.6,182.4 84.4,182.4 64.9,158 71.9,127.6"
+             fill="#fff" stroke="url(#g)" stroke-width="7" stroke-linejoin="round"/>
+    <g stroke="url(#g)" stroke-width="4" stroke-linecap="round">
+      <path d="M100 150 L100 114 M100 150 L128.1 127.6 M100 150 L135.1 158 M100 150 L115.6 182.4
+               M100 150 L84.4 182.4 M100 150 L64.9 158 M100 150 L71.9 127.6"/>
+    </g>
+    <circle cx="100" cy="150" r="10" fill="#fff" stroke="url(#g)" stroke-width="5"/>
+
+    <!-- The fault: one node flagged as probable root cause -->
+    <circle cx="135.1" cy="158" r="8" fill="#F59E0B" stroke="#fff" stroke-width="3"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text x="193" y="140" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif"
+        font-size="68" font-weight="800" letter-spacing="-1" fill="url(#w)">KubeDoctor</text>
+  <text x="196" y="176" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif"
+        font-size="24" font-weight="500" letter-spacing="1.5" fill="#64748B">Diagnose. Explain. Fix.</text>
+</svg>
