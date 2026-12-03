@@ -19,9 +19,7 @@ builds:
     flags: [-trimpath]
     ldflags:
       - -s -w
-      - -X github.com/markusewalker/kubedoctor/internal/version.Version={{ .Version }}
-      - -X github.com/markusewalker/kubedoctor/internal/version.Commit={{ .Commit }}
-      - -X github.com/markusewalker/kubedoctor/internal/version.Date={{ .Date }}
+      - -X github.com/markusewalker/kubedoctor/internal/cli.Version={{ .Version }}
 
 archives:
   - formats: [tar.gz]
