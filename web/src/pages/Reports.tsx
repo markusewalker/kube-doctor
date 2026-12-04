@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
-import { useDeleteReport, useReports } from '@/api/queries'
+import { useDeleteReport, useDeleteReports, useReports } from '@/api/queries'
 import type { SavedReportSummary } from '@/api/types'
 import { ErrorNotice, LoadingStatus, Skeleton } from '@/components/Feedback'
 import { SeverityIndicator } from '@/components/SeverityIndicator'
@@ -16,7 +16,18 @@ export function Reports() {
   const navigate = useNavigate()
   const [picked, setPicked] = useState<string[]>([])
 
-  const pickedCluster = query.data?.find((item) => item.id === picked[0])?.clusterName
+  const [confirmingBulk, setConfirmingBulk] = useState(false)
+  const bulk = useDeleteReports()
+
+  const pickedClusters = new Set(query.data?.filter((item) => picked.includes(item.id)).map((item) => item.clusterName))
+  const canCompare = picked.length === 2 && pickedClusters.size === 1
+  const removeSelected = () =>
+    bulk.mutate(picked, {
+      onSuccess: ({ failed }) => {
+        setPicked(failed)
+        if (failed.length === 0) setConfirmingBulk(false)
+      },
+    })
   const toggle = (id: string) => setPicked((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]))
   const compare = () => {
     const [a, b] = picked
@@ -29,12 +40,45 @@ export function Reports() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold text-primary">Reports</h2>
-          <p className="mt-1 text-sm text-secondary">Snapshots of what was wrong at a moment in time. Pick two to see what changed.</p>
+          <p className="mt-1 text-sm text-secondary">Snapshots of what was wrong at a moment in time. Pick two from the same cluster to see what changed, or pick several to delete them together.</p>
         </div>
-        <Button onClick={compare} disabled={picked.length !== 2}>
-          Compare selected{picked.length > 0 && ` (${picked.length}/2)`}
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={compare} disabled={!canCompare}>
+            Compare selected{picked.length > 0 && ` (${picked.length}/2)`}
+          </Button>
+          <Button variant="ghost" disabled={picked.length === 0} onClick={() => setConfirmingBulk(true)}>
+            Delete selected{picked.length > 0 && ` (${picked.length})`}
+          </Button>
+        </div>
       </div>
+      {picked.length > 2 && <p className="text-xs text-secondary">Compare needs exactly two reports.</p>}
+      {pickedClusters.size > 1 && <p className="text-xs text-secondary">Different clusters cannot compare reports.</p>}
+
+      {confirmingBulk && picked.length > 0 && (
+        <div role="alertdialog" aria-label={`Delete ${picked.length} reports?`} className="space-y-2 rounded-lg border border-border p-3">
+          <p className="text-sm text-primary">
+            Delete {picked.length} selected {picked.length === 1 ? 'report' : 'reports'}? This cannot be undone.
+          </p>
+          {bulk.data && bulk.data.failed.length > 0 && (
+            <p role="alert" className="text-sm text-critical">
+              {bulk.data.failed.length} could not be deleted and remain selected.
+            </p>
+          )}
+          {bulk.isError && (
+            <p role="alert" className="break-words text-sm text-critical">
+              {bulk.error.message}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Button disabled={bulk.isPending} onClick={removeSelected}>
+              {bulk.isPending ? 'Deleting…' : `Delete ${picked.length === 1 ? 'report' : 'reports'}`}
+            </Button>
+            <Button variant="ghost" disabled={bulk.isPending} onClick={() => setConfirmingBulk(false)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
 
       {query.isPending && (
         <>
@@ -59,8 +103,6 @@ export function Reports() {
               <Row
                 item={item}
                 checked={picked.includes(item.id)}
-                otherCluster={pickedCluster !== undefined && item.clusterName !== pickedCluster && !picked.includes(item.id)}
-                disabled={picked.length >= 2 && !picked.includes(item.id)}
                 onToggle={() => toggle(item.id)} onDeleted={() => setPicked((current) => current.filter((x) => x !== item.id))} />
             </li>
           ))}
@@ -73,15 +115,11 @@ export function Reports() {
 function Row({
   item,
   checked,
-  disabled,
-  otherCluster,
   onToggle,
   onDeleted,
 }: {
   item: SavedReportSummary
   checked: boolean
-  disabled: boolean
-  otherCluster: boolean
   onToggle: () => void
   onDeleted: () => void
 }) {
@@ -91,7 +129,7 @@ function Row({
 
   return (
     <Card className="flex items-start gap-3 p-4">
-      <input type="checkbox" checked={checked} disabled={disabled || otherCluster} onChange={onToggle} aria-label={`Select ${item.title} to compare`} className="mt-1 size-4" />
+      <input type="checkbox" checked={checked} onChange={onToggle} aria-label={`Select ${item.title}`} className="mt-1 size-4" />
       <div className="min-w-0 flex-1">
         <Link to={`/reports/${item.id}`} className="break-words text-sm font-semibold text-primary underline-offset-2 hover:underline">
           {item.title}
@@ -100,7 +138,6 @@ function Row({
           {item.clusterName}
           {item.namespace && ` · namespace ${item.namespace}`} · {formatTime(item.createdAt)}
         </p>
-        {otherCluster && <p className="mt-1 text-xs text-secondary">Different clusters cannot compare reports.</p>}
         {found.length > 0 ? (
           <ul aria-label="Findings by severity" className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
             {found.map((severity) => (

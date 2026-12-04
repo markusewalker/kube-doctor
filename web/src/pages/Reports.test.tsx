@@ -47,14 +47,14 @@ describe('Reports page', () => {
     expect(await screen.findByRole('link', { name: 'Before the upgrade' })).toBeInTheDocument()
   })
 
-  it('compares exactly two: the button waits for two, and a third cannot be chosen', async () => {
+  it('compares exactly two: the button waits for two and rejects a third', async () => {
     const third = savedReportSummary({ id: 'c'.repeat(32), title: 'Third' })
     server({ [LIST]: () => json([newer, older, third]) })
     renderApp('/reports')
 
     await screen.findByRole('list', { name: 'Saved reports' })
     const compare = screen.getByRole('button', { name: /Compare selected/ })
-    const box = (title: string) => screen.getByRole('checkbox', { name: `Select ${title} to compare` })
+    const box = (title: string) => screen.getByRole('checkbox', { name: `Select ${title}` })
 
     expect(compare).toBeDisabled()
 
@@ -64,20 +64,20 @@ describe('Reports page', () => {
 
     await userEvent.click(box('Before the upgrade'))
     expect(compare).toBeEnabled()
-    expect(box('Third')).toBeDisabled()
 
-    // Unticking one frees the others again.
-    await userEvent.click(box('Before the upgrade'))
-    expect(box('Third')).toBeEnabled()
+    await userEvent.click(box('Third'))
     expect(compare).toBeDisabled()
+
+    await userEvent.click(box('Third'))
+    expect(compare).toBeEnabled()
   })
 
   it('opens the comparison of the two chosen', async () => {
     server({ [LIST]: () => json([newer, older]), [`${LIST}/${'a'.repeat(32)}`]: () => json({}, 404), [`${LIST}/${'b'.repeat(32)}`]: () => json({}, 404) })
     renderApp('/reports')
 
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Before the upgrade to compare' }))
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select After the upgrade to compare' }))
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Before the upgrade' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select After the upgrade' }))
     await userEvent.click(screen.getByRole('button', { name: /Compare selected/ }))
 
     await waitFor(() => expect(currentAddress()).toBe(`/reports/compare?a=${'a'.repeat(32)}&b=${'b'.repeat(32)}`))
@@ -88,22 +88,37 @@ describe('Reports page', () => {
     server({ [LIST]: () => json([newer, older, elsewhere]) })
     renderApp('/reports')
 
-    const box = async (title: string) => screen.findByRole('checkbox', { name: `Select ${title} to compare` })
-
-    // Nothing chosen yet: everything is open.
-    expect(await box('Other cluster')).toBeEnabled()
+    const box = async (title: string) => screen.findByRole('checkbox', { name: `Select ${title}` })
 
     await userEvent.click(await box('Before the upgrade'))
+    await userEvent.click(await box('Other cluster'))
 
-    expect(await box('Other cluster')).toBeDisabled()
     expect(screen.getByText(/Different clusters cannot compare/)).toBeInTheDocument()
-    expect(await box('After the upgrade')).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Compare selected/ })).toBeDisabled()
 
-    // Unchoosing it opens the other cluster again.
-    await userEvent.click(await box('Before the upgrade'))
-
-    expect(await box('Other cluster')).toBeEnabled()
+    await userEvent.click(await box('Other cluster'))
     expect(screen.queryByText(/Different clusters cannot compare/)).not.toBeInTheDocument()
+  })
+
+  it('deletes several selected reports at once after confirming', async () => {
+    let listed = [newer, older]
+    const gone: string[] = []
+    server({
+      [LIST]: () => json(listed),
+      [`DELETE ${LIST}/${'a'.repeat(32)}`]: () => { gone.push('a'); listed = listed.filter((r) => r.id !== 'a'.repeat(32)); return new Response(null, { status: 204 }) },
+      [`DELETE ${LIST}/${'b'.repeat(32)}`]: () => { gone.push('b'); listed = listed.filter((r) => r.id !== 'b'.repeat(32)); return new Response(null, { status: 204 }) },
+    })
+    renderApp('/reports')
+
+    const del = await screen.findByRole('button', { name: /Delete selected/ })
+    expect(del).toBeDisabled()
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Before the upgrade' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select After the upgrade' }))
+    await userEvent.click(del)
+    await userEvent.click(within(screen.getByRole('alertdialog', { name: 'Delete 2 reports?' })).getByRole('button', { name: 'Delete reports' }))
+
+    await waitFor(() => expect(gone.sort()).toEqual(['a', 'b']))
+    expect(await screen.findByText('No saved reports yet.')).toBeInTheDocument()
   })
 
   it('has its own tab, marked when open', async () => {
@@ -162,7 +177,7 @@ describe('Reports page', () => {
       })
       renderApp('/reports')
 
-      await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Before the upgrade to compare' }))
+      await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Before the upgrade' }))
       expect(screen.getByRole('button', { name: /Compare selected/ })).toHaveTextContent('(1/2)')
 
       await userEvent.click(screen.getByRole('button', { name: 'Delete Before the upgrade' }))

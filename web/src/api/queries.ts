@@ -137,3 +137,22 @@ export function useDeleteReport(id: string) {
     },
   })
 }
+
+// useDeleteReports is a function that deletes several saved reports.
+export function useDeleteReports() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      const results = await Promise.allSettled(ids.map((id) => sendJSON<void>('DELETE', `${reportsPath}/${encodeURIComponent(id)}`)))
+      const failed = ids.filter((_, index) => results[index]?.status === 'rejected')
+
+      return { deleted: ids.filter((id) => !failed.includes(id)), failed }
+    },
+    onSettled: (_data, _error, ids) => {
+      ids.forEach((id) => queryClient.removeQueries({ queryKey: ['report', id] }))
+
+      return queryClient.invalidateQueries({ queryKey: ['reports'] })
+    },
+  })
+}
