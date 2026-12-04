@@ -20,6 +20,7 @@ var (
 	diagnoseMinSeverity string
 	diagnoseNamespace   string
 	diagnoseOutput      string
+	diagnoseAll         bool
 )
 
 var diagnoseCmd = &cobra.Command{
@@ -44,51 +45,73 @@ var diagnoseCmd = &cobra.Command{
 		return nil
 	},
 	RunE: func(cmd *cobra.Command, args []string) error {
-		k8s, err := cluster.NewClient(kubeconfig, kubeContext)
-		if err != nil {
-			return err
-		}
+		var reports []any
 
-		ctx, cancel := context.WithTimeout(cmd.Context(), timeout.ThirtySecondTimeout)
-		defer cancel()
-
-		minSeverity, _ := models.ParseSeverity(diagnoseMinSeverity)
-
-		result, err := service.Diagnose(ctx, k8s.Clientset, k8s.Context, service.DiagnoseOptions{
-			MinSeverity: minSeverity,
-			Namespace:   diagnoseNamespace,
+		err := eachContext(cmd, diagnoseAll, func(name string) error {
+			return diagnoseContext(cmd, name, &reports)
 		})
-		if err != nil {
-			return err
-		}
 
-		report := result.Report
-
-		out := cmd.OutOrStdout()
-
-		if diagnoseOutput == "json" {
-			err := output.WriteJSON(out, report)
-			if err != nil {
-				return err
-			}
-		} else {
-			output.WriteDiagnosticReport(out, report, output.Options{Verbose: diagnoseVerbose})
-		}
-
-		// If the user specified --fail-on, check if any findings meet or exceed that severity and
-		// exit with the appropriate code.
-		if diagnoseFailOn != "" {
-			failOn, _ := models.ParseSeverity(diagnoseFailOn)
-			if diagnostics.HasAtOrAbove(result.Findings, failOn) {
-				return &ExitError{Code: ExitCodeFindings, Message: fmt.Sprintf("findings at or above %s severity detected", failOn)}
+		if diagnoseOutput == "json" && diagnoseAll && len(reports) > 0 {
+			if jsonErr := output.WriteJSON(cmd.OutOrStdout(), reports); jsonErr != nil {
+				return jsonErr
 			}
 		}
 
-		return nil
+		return err
 	},
 }
 
+func diagnoseContext(cmd *cobra.Command, contextName string, reports *[]any) error {
+	k8s, err := cluster.NewClient(kubeconfig, contextName)
+	if err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(cmd.Context(), timeout.ThirtySecondTimeout)
+	defer cancel()
+
+	minSeverity, _ := models.ParseSeverity(diagnoseMinSeverity)
+
+	result, err := service.Diagnose(ctx, k8s.Clientset, k8s.Context, service.DiagnoseOptions{
+		MinSeverity: minSeverity,
+		Namespace:   diagnoseNamespace,
+	})
+	if err != nil {
+		return err
+	}
+
+	report := result.Report
+
+	out := cmd.OutOrStdout()
+
+	if diagnoseOutput == "json" {
+		if diagnoseAll {
+			*reports = append(*reports, report)
+		} else if err := output.WriteJSON(out, report); err != nil {
+			return err
+		}
+	} else {
+		if diagnoseAll {
+			_, _ = fmt.Fprintln(out)
+		}
+
+		output.WriteDiagnosticReport(out, report, output.Options{Verbose: diagnoseVerbose})
+	}
+
+	// If the user specified --fail-on, check if any findings meet or exceed that severity and
+	// exit with the appropriate code.
+	if diagnoseFailOn != "" {
+		failOn, _ := models.ParseSeverity(diagnoseFailOn)
+		if diagnostics.HasAtOrAbove(result.Findings, failOn) {
+			return &ExitError{Code: ExitCodeFindings, Message: fmt.Sprintf("findings at or above %s severity detected", failOn)}
+		}
+	}
+
+	return nil
+}
+
 func init() {
+	addAllFlag(diagnoseCmd, &diagnoseAll)
 	diagnoseCmd.Flags().StringVarP(&diagnoseNamespace, "namespace", "n", "", "Limit diagnostics to a namespace (default: all namespaces)")
 	diagnoseCmd.Flags().StringVar(&diagnoseOutput, "output", "table", "Output format: table or json (--format is an alias)")
 	diagnoseCmd.Flags().StringVar(&diagnoseMinSeverity, "min-severity", "info", "Only show findings at or above this severity: critical, high, medium, low, info")

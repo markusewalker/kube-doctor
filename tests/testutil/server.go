@@ -1,4 +1,3 @@
-// Package testutil provides a fake Kubernetes API server and kubeconfig helpers for tests.
 package testutil
 
 import (
@@ -8,6 +7,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 	"testing"
 )
 
@@ -35,6 +36,42 @@ users:
 	if err := os.WriteFile(path, []byte(cfg), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	return path
+}
+
+// WriteMultiKubeconfig writes a kubeconfig with one context per entry (context name to server URL). The
+// current context is the alphabetically first.
+func WriteMultiKubeconfig(t *testing.T, servers map[string]string) string {
+	t.Helper()
+
+	names := make([]string, 0, len(servers))
+	for name := range servers {
+		names = append(names, name)
+	}
+
+	sort.Strings(names)
+
+	var cfg strings.Builder
+	cfg.WriteString("apiVersion: v1\nkind: Config\ncurrent-context: ")
+	cfg.WriteString(names[0])
+	cfg.WriteString("\nclusters:\n")
+
+	for _, name := range names {
+		fmt.Fprintf(&cfg, "- name: %[1]s-cluster\n  cluster:\n    server: %[2]s\n", name, servers[name])
+	}
+
+	cfg.WriteString("contexts:\n")
+	for _, name := range names {
+		fmt.Fprintf(&cfg, "- name: %[1]s\n  context:\n    cluster: %[1]s-cluster\n    user: test-user\n", name)
+	}
+
+	cfg.WriteString("users:\n- name: test-user\n  user:\n    token: abc\n")
+
+	path := filepath.Join(t.TempDir(), "kubeconfig")
+	if err := os.WriteFile(path, []byte(cfg.String()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
 	return path
 }
 

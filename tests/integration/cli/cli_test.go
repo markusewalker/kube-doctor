@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,9 +17,14 @@ func run(t *testing.T, args ...string) (string, error) {
 
 	oldArgs, oldOut := os.Args, os.Stdout
 	r, w, _ := os.Pipe()
-	// --context is a package-level flag that persists between Execute calls, so reset it on every run;
-	// a test that selects a context later in args still overrides this.
-	os.Args = append([]string{"kubedoctor", "--context", ""}, args...)
+	full := append([]string{"kubedoctor", "--context", ""}, args...)
+
+	if len(args) > 0 && (args[0] == "health" || args[0] == "diagnose" || (len(args) > 1 && args[0] == "cluster" && args[1] == "info")) &&
+		!slices.Contains(args, "-a") && !slices.Contains(args, "--all") {
+		full = append(full, "--all=false")
+	}
+
+	os.Args = full
 	os.Stdout = w
 	defer func() { os.Args, os.Stdout = oldArgs, oldOut }()
 
