@@ -1,0 +1,24 @@
+---
+name: Sync release branch
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    if: ${{ vars.CURRENT_RELEASE_BRANCH != '' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Fast-forward release branch to main
+        env:
+          CURRENT_RELEASE_BRANCH: ${{ vars.CURRENT_RELEASE_BRANCH }}
+        run: git push origin "HEAD:refs/heads/${CURRENT_RELEASE_BRANCH}"
