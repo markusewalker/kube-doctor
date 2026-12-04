@@ -37,8 +37,10 @@ jobs:
             echo "$TAG is a pre-release; skipping the changelog check."
             exit 0
           fi
-          if ! grep -qE "^## \[${version}\]" CHANGELOG.md; then
-            echo "CHANGELOG.md has no '## [${version}]' section. Add it, then re-tag."
+          minor="${version%.*}"
+          file="CHANGELOG/CHANGELOG-${minor}.md"
+          if ! grep -qE "^## v${version}\$" "$file" 2>/dev/null; then
+            echo "$file has no '## v${version}' section. Add it, then re-tag."
             exit 1
           fi
 

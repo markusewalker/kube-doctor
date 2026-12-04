@@ -78,14 +78,14 @@ KubeDoctor follows a modular architecture designed to separate Kubernetes connec
 
 ## Installation
 
-Each release is published at https://github.com/markusewalker/kube-doctor/releases and the changes for each release are listed in the [CHANGELOG](CHANGELOG.md).
+Each release is published at https://github.com/markusewalker/kube-doctor/releases and the changes for each release are listed in the [CHANGELOG](CHANGELOG/README.md).
 
 ### Release binary
 
 Download the archive for your respective OS and architecture from the releases page. To validate, please check it against `checksums.txt` and put `kubedoctor` on your `PATH`:
 
 ```bash
-VERSION=0.1.0
+VERSION=1.0.0
 curl -LO https://github.com/markusewalker/kube-doctor/releases/download/v${VERSION}/kubedoctor_${VERSION}_linux_amd64.tar.gz
 curl -LO https://github.com/markusewalker/kube-doctor/releases/download/v${VERSION}/checksums.txt
 sha256sum --check --ignore-missing checksums.txt   # on macOS: shasum -a 256 --check --ignore-missing checksums.txt

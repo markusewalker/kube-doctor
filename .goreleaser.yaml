@@ -27,7 +27,7 @@ archives:
     format_overrides:
       - goos: windows
         formats: [zip]
-    files: [LICENSE, README.md, CHANGELOG.md]
+    files: [LICENSE, README.md, CHANGELOG/*.md]
 
 checksum:
   name_template: checksums.txt
@@ -48,18 +48,14 @@ dockers_v2:
       org.opencontainers.image.revision: "{{ .FullCommit }}"
       org.opencontainers.image.licenses: Apache-2.0
 
+# The release page is a short pointer; the changes themselves live in CHANGELOG/CHANGELOG-<major>.<minor>.md.
 changelog:
-  sort: asc
-  filters:
-    exclude:
-      - "^docs:"
-      - "^test:"
-      - "^chore:"
-      - "Merge pull request"
-      - "Merge branch"
+  disable: true
 
 release:
   github:
     owner: markusewalker
     name: kube-doctor
   prerelease: auto
+  header: |
+    See the [CHANGELOG](https://github.com/markusewalker/kube-doctor/blob/{{ .Tag }}/CHANGELOG/CHANGELOG-{{ .Major }}.{{ .Minor }}.md{{ if not .Prerelease }}#v{{ .Major }}{{ .Minor }}{{ .Patch }}{{ end }}) for what changed in this release.
