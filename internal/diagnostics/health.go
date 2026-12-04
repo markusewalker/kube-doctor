@@ -12,10 +12,11 @@ const (
 // AssessHealth is a function that builds a HealthReport from collected nodes, pods and deployments.
 func AssessHealth(clusterName string, nodes []models.Node, pods []models.Pod, deployments []models.Deployment) models.HealthReport {
 	report := models.HealthReport{
-		ClusterName:      clusterName,
-		TotalDeployments: len(deployments),
-		TotalNodes:       len(nodes),
-		TotalPods:        len(pods),
+		ClusterName:            clusterName,
+		TotalDeployments:       len(deployments),
+		TotalNodes:             len(nodes),
+		TotalPods:              len(pods),
+		UnavailableDeployments: []models.UnavailableDeployment{},
 	}
 
 	for _, node := range nodes {
@@ -46,7 +47,16 @@ func AssessHealth(clusterName string, nodes []models.Node, pods []models.Pod, de
 	for _, deployment := range deployments {
 		if deployment.AvailableReplicas >= deployment.DesiredReplicas {
 			report.HealthyDeployments++
+
+			continue
 		}
+
+		report.UnavailableDeployments = append(report.UnavailableDeployments, models.UnavailableDeployment{
+			AvailableReplicas: deployment.AvailableReplicas,
+			DesiredReplicas:   deployment.DesiredReplicas,
+			Name:              deployment.Name,
+			Namespace:         deployment.Namespace,
+		})
 	}
 
 	report.Status = StatusHealthy

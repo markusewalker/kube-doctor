@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { meterState, type MeterState } from '@/lib/health'
 import { cn } from '@/lib/utils'
 
@@ -20,14 +22,26 @@ const track: Record<MeterState, string> = {
 
 /** Meter is a function that renders one row of a meter list: a name, a status, a bar for value of total
  * and the figures. */
-export function Meter({ label, value, total, noun }: { label: string; value: number; total: number; noun: string }) {
+export function Meter({
+  label,
+  value,
+  total,
+  noun,
+  details,
+}: {
+  label: string
+  value: number
+  total: number
+  noun: string
+  details?: ReactNode
+}) {
   const state = meterState(value, total)
   const percent = total > 0 ? Math.min(100, Math.round((value / total) * 100)) : 0
 
   const statusLabel = state === 'none' ? 'None' : state === 'ok' ? 'All ' + noun : value + ' of ' + total + ' ' + noun
 
   return (
-    <div>
+    <div className="group relative" tabIndex={details ? 0 : undefined}>
       <div className="mb-2 flex items-center justify-between gap-3">
         <span className="text-sm text-secondary">{label}</span>
         <StatusIndicator tone={tone[state]} label={statusLabel} />
@@ -44,6 +58,12 @@ export function Meter({ label, value, total, noun }: { label: string; value: num
       >
         <div className={cn('h-full rounded-full', fill[state])} style={{ width: `${percent}%` }} />
       </div>
+
+      {details && (
+        <div className="invisible absolute inset-x-0 top-full z-10 pt-1 opacity-0 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+          <div className="rounded-lg border border-border bg-surface p-3 shadow-lg">{details}</div>
+        </div>
+      )}
     </div>
   )
 }

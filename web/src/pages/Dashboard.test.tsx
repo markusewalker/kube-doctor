@@ -66,6 +66,27 @@ describe('Dashboard', () => {
     expect(screen.getByRole('meter', { name: 'Nodes' })).toHaveAttribute('aria-valuetext', '2 of 3 ready')
   })
 
+  it('lists the unavailable deployments, each linking to the topology of its namespace', async () => {
+    server({
+      '/api/v1/health': ok(
+        health({
+          healthyDeployments: 3,
+          status: 'Degraded',
+          totalDeployments: 4,
+          unavailableDeployments: [{ availableReplicas: 1, desiredReplicas: 3, name: 'api', namespace: 'shop' }],
+        }),
+      ),
+      '/api/v1/cluster': ok(cluster()),
+    })
+    renderDashboard()
+
+    const list = await screen.findByRole('list', { name: 'Unavailable deployments' })
+    const link = within(list).getByRole('link', { name: /shop\/api/ })
+
+    expect(link).toHaveAttribute('href', expect.stringMatching(/^\/topology\?view=all&namespace=shop&select=Deployment%2Fshop%2Fapi(&context=.+)?$/))
+    expect(link).toHaveTextContent('1/3 available')
+  })
+
   it('shows the pod counts, flagging only what needs attention', async () => {
     server({ '/api/v1/health': ok(health({ pendingPods: 0, failedPods: 2, crashLoopingPods: 0, restartingPods: 4 })), '/api/v1/cluster': ok(cluster()) })
     renderDashboard()

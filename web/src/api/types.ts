@@ -26,6 +26,13 @@ export interface ClusterInfo {
   version: string
 }
 
+export interface UnavailableDeployment {
+  availableReplicas: number
+  desiredReplicas: number
+  name: string
+  namespace: string
+}
+
 export interface HealthReport {
   clusterName: string
   crashLoopingPods: number
@@ -39,6 +46,7 @@ export interface HealthReport {
   totalDeployments: number
   totalNodes: number
   totalPods: number
+  unavailableDeployments: UnavailableDeployment[]
 }
 
 export interface ContextInfo {

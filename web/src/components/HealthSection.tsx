@@ -1,7 +1,10 @@
 import type { UseQueryResult } from '@tanstack/react-query'
+import { Link } from 'react-router'
 
-import type { HealthReport } from '@/api/types'
+import type { HealthReport, UnavailableDeployment } from '@/api/types'
+import { searchWithContext } from '@/lib/context'
 import { degradedReasons } from '@/lib/health'
+import { useActiveContext } from '@/lib/useActiveContext'
 
 import { ErrorNotice, LoadingStatus, Skeleton } from './Feedback'
 import { Meter } from './Meter'
@@ -51,7 +54,13 @@ export function HealthSection({ query }: { query: UseQueryResult<HealthReport> }
           </CardHeader>
           <CardContent className="space-y-5">
             <Meter label="Nodes" value={report.readyNodes} total={report.totalNodes} noun="ready" />
-            <Meter label="Deployments" value={report.healthyDeployments} total={report.totalDeployments} noun="available" />
+            <Meter
+              label="Deployments"
+              value={report.healthyDeployments}
+              total={report.totalDeployments}
+              noun="available"
+              details={<UnavailableList deployments={report.unavailableDeployments ?? []} />}
+            />
           </CardContent>
         </Card>
 
@@ -69,6 +78,36 @@ export function HealthSection({ query }: { query: UseQueryResult<HealthReport> }
           </CardContent>
         </Card>
       </div>
+    </>
+  )
+}
+
+// UnavailableList is a function that renders a list of deployments that are not fully available.
+function UnavailableList({ deployments }: { deployments: UnavailableDeployment[] }) {
+  const context = useActiveContext()
+
+  if (deployments.length === 0) return null
+
+  return (
+    <>
+      <p className="mb-2 text-xs text-secondary">Select a deployment to see it in the cluster's topology.</p>
+      <ul aria-label="Unavailable deployments" className="max-h-48 space-y-1 overflow-auto">
+        {deployments.map((d) => (
+          <li key={`${d.namespace}/${d.name}`}>
+            <Link
+              to={{ pathname: '/topology', search: searchWithContext(`?view=all&namespace=${encodeURIComponent(d.namespace)}&select=${encodeURIComponent(`Deployment/${d.namespace}/${d.name}`)}`, context) }}
+              className="flex items-baseline justify-between gap-3 text-sm text-primary underline-offset-2 hover:underline"
+            >
+              <span className="break-all">
+                {d.namespace}/{d.name}
+              </span>
+              <span className="shrink-0 text-xs text-secondary">
+                {d.availableReplicas}/{d.desiredReplicas} available
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </>
   )
 }

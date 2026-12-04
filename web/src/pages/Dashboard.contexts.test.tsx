@@ -58,6 +58,18 @@ function fleet(list: ContextList = contextList()): Record<string, Responder> {
 const podsTotal = () => screen.getByRole('heading', { name: 'Pods' }).closest('section')!
 
 describe('context switching', () => {
+  it('keeps the selected context on the link to an unavailable deployment', async () => {
+    window.history.pushState({}, '', '/?context=alpha')
+    const unhealthy = { ...alphaHealth, healthyDeployments: 0, totalDeployments: 1, unavailableDeployments: [{ availableReplicas: 0, desiredReplicas: 2, name: 'api', namespace: 'shop' }] }
+    server({ ...fleet(), '/api/v1/health?context=alpha': () => json(unhealthy) })
+    renderDashboard()
+
+    const link = await screen.findByRole('link', { name: /shop\/api/ })
+
+    expect(link).toHaveAttribute('href', '/topology?view=all&namespace=shop&select=Deployment%2Fshop%2Fapi&context=alpha')
+    window.history.pushState({}, '', '/')
+  })
+
   it('offers every context, with the default selected', async () => {
     server(fleet())
     renderDashboard()

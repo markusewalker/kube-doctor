@@ -44,6 +44,8 @@ export function Topology() {
       { replace: true },
     )
 
+  const initialSelection = params.get('select')
+
   const query = useTopology(context, { namespace, view })
 
   return (
@@ -67,14 +69,16 @@ export function Topology() {
           display={display}
           onDisplay={(next) => setParam('display', next === 'graph' ? null : next)}
           context={context}
+          initialSelection={initialSelection}
         />
       )}
     </main>
   )
 }
 
-function Loaded({ topology, view, display, onDisplay, context }: { topology: TopologyData; view: TopologyViewChoice; display: Display; onDisplay: (display: Display) => void; context: string | null }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+function Loaded({ topology, view, display, onDisplay, context, initialSelection }: { topology: TopologyData; view: TopologyViewChoice; display: Display; onDisplay: (display: Display) => void; context: string | null; initialSelection: string | null }) {
+  // A link can open the page with one resource already selected (?select=Deployment/shop/api).
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelection)
   const selected = topology.nodes.find((n) => n.id === selectedId) ?? null
 
   if (topology.nodes.length === 0) {

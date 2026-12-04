@@ -76,6 +76,14 @@ describe('what is requested', () => {
     expect(screen.getByLabelText('Namespace')).toHaveValue('shop')
   })
 
+  it('opens with the resource named in the address already selected', async () => {
+    server({ [`${TOPOLOGY}?namespace=shop&view=all`]: () => json(topology({ view: 'all' })) })
+    renderApp('/topology?view=all&namespace=shop&select=Deployment%2Fshop%2Fweb')
+
+    expect(await screen.findByRole('heading', { level: 3, name: /web/ })).toBeInTheDocument()
+    expect(screen.queryByText(/to see its details/)).not.toBeInTheDocument()
+  })
+
   it('switches to every resource, keeping that in the address', async () => {
     const requested = server({ [TOPOLOGY]: () => json(topology()), [`${TOPOLOGY}?view=all`]: () => json(topology({ view: 'all' })) })
     renderApp('/topology')

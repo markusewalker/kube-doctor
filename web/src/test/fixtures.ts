@@ -14,6 +14,7 @@ export function health(overrides: Partial<HealthReport> = {}): HealthReport {
     totalDeployments: 4,
     totalNodes: 3,
     totalPods: 26,
+    unavailableDeployments: [],
     ...overrides,
   }
 }
