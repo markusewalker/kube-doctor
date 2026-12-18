@@ -21,6 +21,8 @@ import (
 
 func meta(ns, name string) metav1.ObjectMeta { return metav1.ObjectMeta{Namespace: ns, Name: name} }
 
+func int32Ptr(v int32) *int32 { return &v }
+
 func owned(ns, name, kind, owner string) metav1.ObjectMeta {
 	m := meta(ns, name)
 	m.OwnerReferences = []metav1.OwnerReference{{Kind: kind, Name: owner}}
@@ -31,7 +33,7 @@ func cluster() *fake.Clientset {
 	return fake.NewSimpleClientset(
 		&corev1.Node{ObjectMeta: meta("", "n1"), Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}},
 
-		&appsv1.Deployment{ObjectMeta: meta("shop", "db"), Spec: appsv1.DeploymentSpec{Replicas: new(int32(2))}},
+		&appsv1.Deployment{ObjectMeta: meta("shop", "db"), Spec: appsv1.DeploymentSpec{Replicas: int32Ptr(2)}},
 		&appsv1.ReplicaSet{ObjectMeta: owned("shop", "db-rs", "Deployment", "db")},
 		&corev1.Pod{ObjectMeta: owned("shop", "db-1", "ReplicaSet", "db-rs"), Status: corev1.PodStatus{
 			Phase: corev1.PodPending,
@@ -39,7 +41,7 @@ func cluster() *fake.Clientset {
 				State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "ImagePullBackOff", Message: `Back-off pulling image "x:1": pull access denied`}}}},
 		}},
 
-		&appsv1.Deployment{ObjectMeta: meta("shop", "cache"), Spec: appsv1.DeploymentSpec{Replicas: new(int32(3))}, Status: appsv1.DeploymentStatus{AvailableReplicas: 2}},
+		&appsv1.Deployment{ObjectMeta: meta("shop", "cache"), Spec: appsv1.DeploymentSpec{Replicas: int32Ptr(3)}, Status: appsv1.DeploymentStatus{AvailableReplicas: 2}},
 
 		&corev1.Pod{ObjectMeta: meta("other", "api"), Status: corev1.PodStatus{
 			Phase: corev1.PodRunning,
